@@ -1,0 +1,39 @@
+{
+    "version": "2.3.1",
+    "description": "A command-line Bilibili downloader and maintained fork of BBDown.",
+    "homepage": "https://github.com/KaiHuaDou/BBDownNext",
+    "license": "MIT",
+    "suggest": {
+        "FFmpeg": "main/ffmpeg"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/KaiHuaDou/BBDownNext/releases/download/v2.3.1/BBDown-win-x64.exe#/BBDown.exe",
+            "hash": "6f688d36d3cbbbfc2cb494e0be5dc43d2b16c0f7ee579b81d64439d686e498a9"
+        },
+        "arm64": {
+            "url": "https://github.com/KaiHuaDou/BBDownNext/releases/download/v2.3.1/BBDown-win-arm64.exe#/BBDown.exe",
+            "hash": "2ec19467cc2702688b307def9cb59a44138bb8f1aa3ca8a8147b5d475f03bc8a"
+        }
+    },
+    "bin": [
+        [
+            "BBDown.exe",
+            "bbdownnext"
+        ]
+    ],
+    "checkver": {
+        "github": "https://api.github.com/repos/KaiHuaDou/BBDownNext/releases/latest",
+        "regex": "^v(\\d+\\.\\d+\\.\\d+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/KaiHuaDou/BBDownNext/releases/download/v$version/BBDown-win-x64.exe#/BBDown.exe"
+            },
+            "arm64": {
+                "url": "https://github.com/KaiHuaDou/BBDownNext/releases/download/v$version/BBDown-win-arm64.exe#/BBDown.exe"
+            }
+        }
+    }
+}
