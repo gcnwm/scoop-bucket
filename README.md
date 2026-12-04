@@ -16,7 +16,7 @@ BBDownNext stores login data in its application directory. If you want to keep i
 
 ## Updates
 
-GitHub Actions checks the latest stable upstream release daily and commits updated download URLs and SHA-256 hashes to this bucket. Maintainers can also run **BBDownNext** manually from the Actions tab on the default branch.
+Once a week (Monday at 04:23 UTC), GitHub Actions checks BBDownNext's latest stable release. It commits updated download URLs and SHA-256 hashes only when the release is newer than the version in this bucket.
 
 To install a newer version on your machine:
 
