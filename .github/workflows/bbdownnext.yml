@@ -26,6 +26,9 @@ jobs:
           $installer = Invoke-RestMethod 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1'
           & ([scriptblock]::Create($installer)) -RunAsAdmin
 
+          git switch -c scoop-smoke-test
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the local bucket branch' }
+
           scoop bucket add gcnwm ([uri]$env:GITHUB_WORKSPACE).AbsoluteUri
           scoop install gcnwm/bbdownnext
           if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed' }
