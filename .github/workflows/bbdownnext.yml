@@ -1,0 +1,71 @@
+name: BBDownNext
+
+on:
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Install with Scoop (Windows x64)
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the bucket
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install BBDownNext and run it
+        shell: pwsh
+        run: |
+          $installer = Invoke-RestMethod 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1'
+          & ([scriptblock]::Create($installer)) -RunAsAdmin
+
+          git switch -c scoop-smoke-test
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the local bucket branch' }
+
+          scoop bucket add gcnwm ([uri]$env:GITHUB_WORKSPACE).AbsoluteUri
+          scoop install gcnwm/bbdownnext
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed' }
+
+          $version = (Get-Content bucket/bbdownnext.json -Raw | ConvertFrom-Json).version
+          $output = bbdownnext --version
+          $output | Write-Host
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains "BBDown Next v$version") {
+            throw "Expected BBDownNext $version"
+          }
+
+  sync:
+    name: Sync upstream releases
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: scoop-manifest-sync
+    steps:
+      - name: Check out the bucket
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Update the Scoop manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          manifest=bucket/bbdownnext.json
+          gh api repos/KaiHuaDou/BBDownNext/releases/latest |
+            python3 .github/scripts/update-manifest.py "$manifest"
+
+          if git diff --quiet -- "$manifest"; then
+            exit 0
+          fi
+
+          git add -- "$manifest"
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Update BBDownNext manifest'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
