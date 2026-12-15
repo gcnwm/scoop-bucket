@@ -26,7 +26,7 @@ moncontrol settings --json
 
 ## Updates
 
-Once a week (Monday at 04:23 UTC), GitHub Actions checks BBDownNext's latest stable release and MonControl's rolling `dev` prerelease. It commits updated download URLs and SHA-256 hashes only when an upstream release is newer than the version in this bucket.
+Once a week (Monday at 04:23 UTC), GitHub Actions checks BBDownNext's latest stable release and MonControl's rolling `dev` prerelease. `moncontrol-dev` is also synced immediately via `repository_dispatch` (`sync-moncontrol-dev`) when `gcnwm/moncontrol` publishes a new `dev` build. It commits updated download URLs and SHA-256 hashes only when an upstream release is newer than the version in this bucket.
 
 To install a newer version on your machine:
 

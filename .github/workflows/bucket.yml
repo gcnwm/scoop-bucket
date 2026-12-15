@@ -3,6 +3,8 @@ name: Scoop Bucket
 on:
   pull_request:
   workflow_dispatch:
+  repository_dispatch:
+    types: [sync-moncontrol-dev]
   schedule:
     - cron: '23 4 * * 1'
 
@@ -54,7 +56,7 @@ jobs:
 
   sync:
     name: Sync upstream releases
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -69,8 +71,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh api repos/KaiHuaDou/BBDownNext/releases/latest |
-            python3 .github/scripts/update-manifest.py bucket/bbdownnext.json
+          if [[ "$GITHUB_EVENT_NAME" != 'repository_dispatch' ]]; then
+            gh api repos/KaiHuaDou/BBDownNext/releases/latest |
+              python3 .github/scripts/update-manifest.py bucket/bbdownnext.json
+          fi
           gh api repos/gcnwm/moncontrol/releases/tags/dev |
             python3 .github/scripts/update-manifest.py --prerelease bucket/moncontrol-dev.json
 
