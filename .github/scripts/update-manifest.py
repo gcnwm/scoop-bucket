@@ -1,18 +1,43 @@
+import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
 
-def update_manifest(manifest, release):
-    match = re.fullmatch(manifest["checkver"]["regex"], release["tag_name"])
-    if release["draft"] or release["prerelease"] or not match:
-        raise ValueError(f"Expected a stable release, got {release['tag_name']}")
+def parse_version(version):
+    match = re.fullmatch(r"(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?", version)
+    if not match:
+        raise ValueError(f"Unsupported version format: {version}")
+    core = tuple(int(part) for part in match.group(1).split("."))
+    prerelease = match.group(2)
+    if prerelease is None:
+        return (core, 1, ())
+    parts = tuple(
+        (0, int(part)) if part.isdigit() else (1, part)
+        for part in prerelease.split(".")
+    )
+    return (core, 0, parts)
+
+
+def update_manifest(manifest, release, *, allow_prerelease=False):
+    checkver = manifest["checkver"]
+    jsonpath = checkver.get("jsonpath", "$.tag_name")
+    if not jsonpath.startswith("$.") or "." in jsonpath[2:]:
+        raise ValueError(f"Unsupported jsonpath: {jsonpath}")
+    field = jsonpath[2:]
+    candidate = release.get(field) or ""
+    match = re.fullmatch(checkver["regex"], candidate)
+    if (
+        release["draft"]
+        or (release["prerelease"] and not allow_prerelease)
+        or not match
+    ):
+        kind = "release" if allow_prerelease else "stable release"
+        raise ValueError(f"Expected a {kind}, got {candidate or release['tag_name']}")
 
     version = match.group(1)
-    if tuple(map(int, version.split("."))) <= tuple(
-        map(int, manifest["version"].split("."))
-    ):
+    if parse_version(version) <= parse_version(manifest["version"]):
         return False
 
     digests = {
@@ -31,7 +56,15 @@ def update_manifest(manifest, release):
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1])
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    if update_manifest(manifest, json.load(sys.stdin)):
-        path.write_text(json.dumps(manifest, indent=4) + "\n", encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--prerelease", action="store_true")
+    parser.add_argument("manifest", type=Path)
+    args = parser.parse_args()
+
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    if update_manifest(
+        manifest,
+        json.load(sys.stdin),
+        allow_prerelease=args.prerelease,
+    ):
+        args.manifest.write_text(json.dumps(manifest, indent=4) + "\n", encoding="utf-8")
