@@ -1,7 +1,8 @@
-name: BBDownNext
+name: Scoop Bucket
 
 on:
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: '23 4 * * 1'
 
@@ -19,7 +20,7 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Install BBDownNext and run it
+      - name: Install manifests and verify CLIs
         shell: pwsh
         run: |
           $installer = Invoke-RestMethod 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1'
@@ -29,7 +30,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not create the local bucket branch' }
 
           scoop bucket add gcnwm ([uri]$env:GITHUB_WORKSPACE).AbsoluteUri
-          scoop install gcnwm/bbdownnext
+          scoop install gcnwm/bbdownnext gcnwm/moncontrol-dev
           if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed' }
 
           $version = (Get-Content bucket/bbdownnext.json -Raw | ConvertFrom-Json).version
@@ -39,9 +40,21 @@ jobs:
             throw "Expected BBDownNext $version"
           }
 
+          $settingsRaw = moncontrol settings --json
+          if ($LASTEXITCODE -ne 0) { throw 'moncontrol settings --json failed' }
+          $settings = $settingsRaw | ConvertFrom-Json
+          if (-not $settings.settings) {
+            throw 'Expected moncontrol settings --json to return settings catalog'
+          }
+
+          $appExe = Join-Path (scoop prefix moncontrol-dev) 'MonControl.exe'
+          if (-not (Test-Path -LiteralPath $appExe)) {
+            throw "Expected MonControl.exe at $appExe"
+          }
+
   sync:
     name: Sync upstream releases
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -51,21 +64,23 @@ jobs:
     steps:
       - name: Check out the bucket
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Update the Scoop manifest
+      - name: Update Scoop manifests
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          manifest=bucket/bbdownnext.json
           gh api repos/KaiHuaDou/BBDownNext/releases/latest |
-            python3 .github/scripts/update-manifest.py "$manifest"
+            python3 .github/scripts/update-manifest.py bucket/bbdownnext.json
+          gh api repos/gcnwm/moncontrol/releases/tags/dev |
+            python3 .github/scripts/update-manifest.py --prerelease bucket/moncontrol-dev.json
 
-          if git diff --quiet -- "$manifest"; then
+          if git diff --quiet -- bucket/; then
             exit 0
           fi
 
-          git add -- "$manifest"
+          changed=$(git diff --name-only -- bucket/ | xargs -n1 basename -s .json | paste -sd ', ' -)
+          git add -- bucket/
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'Update BBDownNext manifest'
+              commit -m "Update Scoop manifests: $changed"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
