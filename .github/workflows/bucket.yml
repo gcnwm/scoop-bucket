@@ -47,7 +47,7 @@ jobs:
             throw 'Expected moncontrol settings --json to return settings catalog'
           }
 
-          $appExe = Join-Path (scoop prefix moncontrol-dev) 'MonControl.exe'
+          $appExe = Join-Path (scoop prefix moncontrol-dev) 'MonControl\MonControl.exe'
           if (-not (Test-Path -LiteralPath $appExe)) {
             throw "Expected MonControl.exe at $appExe"
           }

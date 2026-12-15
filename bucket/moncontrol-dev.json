@@ -9,11 +9,10 @@
             "hash": "b37b7f53f186fa37ac4c3b9b6929fc3f90aae758fa84f23da346edc13e522f7c"
         }
     },
-    "extract_dir": "MonControl",
-    "bin": "bin\\moncontrol.exe",
+    "bin": "MonControl\\bin\\moncontrol.exe",
     "shortcuts": [
         [
-            "MonControl.exe",
+            "MonControl\\MonControl.exe",
             "MonControl (Dev)"
         ]
     ],
