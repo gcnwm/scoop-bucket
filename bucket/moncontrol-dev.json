@@ -1,12 +1,12 @@
 {
-    "version": "0.1.0-dev.94",
+    "version": "0.1.0-dev.96",
     "description": "Safe control of supported MSI monitors over USB HID without MSI Gaming Intelligence (dev channel).",
     "homepage": "https://github.com/gcnwm/moncontrol",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/gcnwm/moncontrol/releases/download/dev/MonControl-0.1.0-dev.94-windows-x86_64.zip",
-            "hash": "b37b7f53f186fa37ac4c3b9b6929fc3f90aae758fa84f23da346edc13e522f7c"
+            "url": "https://github.com/gcnwm/moncontrol/releases/download/dev/MonControl-0.1.0-dev.96-windows-x86_64.zip",
+            "hash": "a08d05afad1265d739dff9e9cb272d4849ec88c2988385ce93e4dbbc5e581e3c"
         }
     },
     "bin": "MonControl\\bin\\moncontrol.exe",
