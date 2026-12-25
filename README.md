@@ -14,23 +14,28 @@ The [BBDownNext](https://github.com/KaiHuaDou/BBDownNext) CLI supports x64 and A
 
 BBDownNext stores login data in its application directory. If you want to keep it across upgrades, back up `BBDown.data` from `scoop prefix bbdownnext` and restore it to the new installation. Treat this file as a credential and do not share it.
 
-## Install MonControl (Dev)
+## Install MonControl
 
 ```powershell
 scoop bucket add gcnwm https://github.com/gcnwm/scoop-bucket
-scoop install gcnwm/moncontrol-dev
+scoop install gcnwm/moncontrol
 moncontrol settings --json
 ```
 
-[MonControl](https://github.com/gcnwm/moncontrol) (`moncontrol-dev`) tracks the rolling `dev` prerelease for Windows x64, kept separate from any future stable `moncontrol` manifest. It installs both the desktop app (`MonControl (Dev)` Start Menu shortcut) and the `moncontrol` CLI. Close MSI Gaming Intelligence before use.
+[MonControl](https://github.com/gcnwm/moncontrol) is available for Windows x64 in two channels:
+
+- `moncontrol`: stable releases
+- `moncontrol-dev`: the rolling `dev` prerelease, with a `MonControl (Dev)` Start Menu shortcut
+
+Each installs the desktop app and the `moncontrol` CLI. Install only one of them, because both provide the same command. To switch, uninstall the other first. Close MSI Gaming Intelligence before use.
 
 ## Updates
 
-Once a week (Monday at 04:23 UTC), GitHub Actions checks BBDownNext's latest stable release and MonControl's rolling `dev` prerelease. `moncontrol-dev` is also synced immediately via `repository_dispatch` (`sync-moncontrol-dev`) when `gcnwm/moncontrol` publishes a new `dev` build. It commits updated download URLs and SHA-256 hashes only when an upstream release is newer than the version in this bucket.
+Once a week (Monday at 04:23 UTC), GitHub Actions checks the latest BBDownNext and MonControl releases. The MonControl manifests are also synced as soon as `gcnwm/moncontrol` publishes a stable or dev build (`sync-moncontrol` and `sync-moncontrol-dev` dispatches). It commits updated download URLs and SHA-256 hashes only when an upstream release is newer than the version in this bucket.
 
 To install a newer version on your machine:
 
 ```powershell
 scoop update
-scoop update bbdownnext moncontrol-dev
+scoop update bbdownnext moncontrol
 ```
