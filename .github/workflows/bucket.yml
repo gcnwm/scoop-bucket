@@ -4,7 +4,7 @@ on:
   pull_request:
   workflow_dispatch:
   repository_dispatch:
-    types: [sync-moncontrol-dev]
+    types: [sync-moncontrol, sync-moncontrol-dev]
   schedule:
     - cron: '23 4 * * 1'
 
@@ -32,7 +32,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not create the local bucket branch' }
 
           scoop bucket add gcnwm ([uri]$env:GITHUB_WORKSPACE).AbsoluteUri
-          scoop install gcnwm/bbdownnext gcnwm/moncontrol-dev
+          scoop install gcnwm/bbdownnext
           if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed' }
 
           $version = (Get-Content bucket/bbdownnext.json -Raw | ConvertFrom-Json).version
@@ -42,16 +42,24 @@ jobs:
             throw "Expected BBDownNext $version"
           }
 
-          $settingsRaw = moncontrol settings --json
-          if ($LASTEXITCODE -ne 0) { throw 'moncontrol settings --json failed' }
-          $settings = $settingsRaw | ConvertFrom-Json
-          if (-not $settings.settings) {
-            throw 'Expected moncontrol settings --json to return settings catalog'
-          }
+          # Both channels provide the `moncontrol` command, so test them one at a time.
+          foreach ($package in 'moncontrol', 'moncontrol-dev') {
+            scoop install "gcnwm/$package"
+            if ($LASTEXITCODE -ne 0) { throw "Could not install $package" }
 
-          $appExe = Join-Path (scoop prefix moncontrol-dev) 'MonControl\MonControl.exe'
-          if (-not (Test-Path -LiteralPath $appExe)) {
-            throw "Expected MonControl.exe at $appExe"
+            $settingsRaw = moncontrol settings --json
+            if ($LASTEXITCODE -ne 0) { throw "${package}: moncontrol settings --json failed" }
+            if (-not ($settingsRaw | ConvertFrom-Json).settings) {
+              throw "Expected $package to return the settings catalog"
+            }
+
+            $appExe = Join-Path (scoop prefix $package) 'MonControl\MonControl.exe'
+            if (-not (Test-Path -LiteralPath $appExe)) {
+              throw "Expected MonControl.exe at $appExe"
+            }
+
+            scoop uninstall $package
+            if ($LASTEXITCODE -ne 0) { throw "Could not uninstall $package" }
           }
 
   sync:
@@ -75,6 +83,8 @@ jobs:
             gh api repos/KaiHuaDou/BBDownNext/releases/latest |
               python3 .github/scripts/update-manifest.py bucket/bbdownnext.json
           fi
+          gh api repos/gcnwm/moncontrol/releases/latest |
+            python3 .github/scripts/update-manifest.py bucket/moncontrol.json
           gh api repos/gcnwm/moncontrol/releases/tags/dev |
             python3 .github/scripts/update-manifest.py --prerelease bucket/moncontrol-dev.json
 
